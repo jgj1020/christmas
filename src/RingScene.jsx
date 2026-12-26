@@ -1,6 +1,31 @@
 import React,{useEffect,useRef} from 'react';
 import * as THREE from 'three';
-// Dedicated transparent WebGL layer: actual 3D ring geometry, not a flat drawing.
+// Preserve the surprise on devices/browsers that cannot create a WebGL context.
+function drawFallbackRing(mount){
+ const canvas=document.createElement('canvas');
+ canvas.width=880;canvas.height=880;canvas.setAttribute('aria-label','Gold ring with a diamond');
+ const ctx=canvas.getContext('2d');
+ if(!ctx)return ()=>{};
+ ctx.scale(2,2);
+ const gold=ctx.createLinearGradient(110,135,315,360);
+ gold.addColorStop(0,'#fff4b4');gold.addColorStop(.25,'#d99b26');gold.addColorStop(.48,'#fff0a6');gold.addColorStop(.7,'#a76b13');gold.addColorStop(1,'#ffe68c');
+ ctx.shadowColor='#edaf3777';ctx.shadowBlur=22;
+ ctx.beginPath();ctx.arc(220,254,110,0,Math.PI*2);ctx.strokeStyle=gold;ctx.lineWidth=27;ctx.stroke();
+ ctx.shadowBlur=0;
+ ctx.beginPath();ctx.arc(220,254,116,0,Math.PI*2);ctx.strokeStyle='#fff2ac';ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle=gold;ctx.beginPath();ctx.ellipse(220,142,26,12,0,0,Math.PI*2);ctx.fill();
+ const points=[[175,98],[193,72],[247,72],[265,98],[220,151]];
+ const facets=[[0,1,2,'#b9e1f7'],[0,2,3,'#f9ffff'],[0,3,4,'#8fbfdc'],[1,2,4,'#d4efff'],[2,3,4,'#f5fcff']];
+ ctx.shadowColor='#d6f5ff99';ctx.shadowBlur=18;
+ ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle='#ecfaff';ctx.fill();ctx.shadowBlur=0;
+ for(const [a,b,c,color] of facets){ctx.beginPath();ctx.moveTo(...points[a]);ctx.lineTo(...points[b]);ctx.lineTo(...points[c]);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#fffbe8';ctx.lineWidth=1;ctx.stroke()}
+ for(const [x,y,size] of [[158,82,13],[284,92,11],[103,195,9],[330,321,10],[145,347,7]]){
+  ctx.beginPath();ctx.moveTo(x-size,y);ctx.lineTo(x+size,y);ctx.moveTo(x,y-size);ctx.lineTo(x,y+size);ctx.strokeStyle='#fff5cd';ctx.lineWidth=2;ctx.stroke();
+ }
+ mount.appendChild(canvas);
+ return ()=>{if(mount.contains(canvas))mount.removeChild(canvas)};
+}
+// Dedicated transparent WebGL layer: actual 3D ring geometry where supported.
 export default function RingScene({visible}){
  const host=useRef(null);
  useEffect(()=>{
@@ -8,7 +33,16 @@ export default function RingScene({visible}){
   const mount=host.current;
   const scene=new THREE.Scene();
   const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,.15,9.2);camera.lookAt(0,0,0);
-  const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
+  let renderer;
+  try{
+   const canvas=document.createElement('canvas');
+   const context=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
+   if(!context)return drawFallbackRing(mount);
+   renderer=new THREE.WebGLRenderer({canvas,context,alpha:true,antialias:true,powerPreference:'high-performance'});
+  }catch(error){
+   console.warn('WebGL unavailable; showing the ring fallback.',error);
+   return drawFallbackRing(mount);
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   const resize=()=>{const side=Math.max(1,Math.round(mount.clientWidth||440));renderer.setSize(side,side,false);camera.aspect=1;camera.updateProjectionMatrix()};
   resize();const observer=new ResizeObserver(resize);observer.observe(mount);
