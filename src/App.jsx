@@ -1,5 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import RingScene from './RingScene.jsx';
+import LetterScene from './LetterScene.jsx';
+import winterMusic from './assets/winter.mp3';
+import ringMusic from './assets/ring.mp3';
 const TAU=Math.PI*2,GLYPHS='#W&%xXv^o@0*',BG='#050811';
 const GIFT_OPEN_TIME=.72, RING_DELAY_MS=1230;
 const mobileView=w=>w<700;
@@ -94,8 +97,8 @@ drawFairyLights(ctx,t,cx,top,treeW,treeH,scale);
 drawSnowGround(ctx,cx,base,treeW,scale,t);
 star(ctx,cx,top-7,treeH/575,t);
 magicDust(ctx,t,cx,top,treeW,treeH,scale);
-if(t>9.3){const effect=effects.find(e=>e.id==='red');const age=effect?(now-effect.at)/1000:-1;if(age<GIFT_OPEN_TIME){let rev=Math.min(1,(t-9.3)/.7);gift(ctx,cx+treeW*.14,base-70*scale+(1-rev)*55*scale,[224,59,54],scale,t,age)}}
-if(t>14.8){const effect=effects.find(e=>e.id==='blue');const age=effect?(now-effect.at)/1000:-1;if(age<GIFT_OPEN_TIME){let rev=Math.min(1,(t-14.8)/.8);gift(ctx,cx-treeW*.49,base-49*scale+(1-rev)*48*scale,[62,127,246],scale*.85,t,age)}}
+if(t>14.8){const effect=effects.find(e=>e.id==='red');const age=effect?(now-effect.at)/1000:-1;if(age<GIFT_OPEN_TIME){let rev=Math.min(1,(t-14.8)/.7);gift(ctx,cx+treeW*.14,base-70*scale+(1-rev)*55*scale,[224,59,54],scale,t,age)}}
+if(t>9.3){const effect=effects.find(e=>e.id==='blue');const age=effect?(now-effect.at)/1000:-1;if(age<GIFT_OPEN_TIME){let rev=Math.min(1,(t-9.3)/.8);gift(ctx,cx-treeW*.49,base-49*scale+(1-rev)*48*scale,[62,127,246],scale*.85,t,age)}}
 if(t>=13.8){let n=Math.min(20,Math.max(0,Math.floor((t-13.8)*9))),s='MERRY CHRISTMAS 2026'.slice(0,n)+(n<20&&Math.floor(t*2)%2===0?'_':'');text(ctx,s,cx,Math.min(panelTop-32*scale,base+39*scale),(mobile?Math.min(19,22*scale):20*scale),color(255,86,71),true,'center')}
 text(ctx,'treeco.ai',mobile?12:20,mobile?24:30,mobile?12:15*ts,'#bcc8dc',true);if(!mobile){text(ctx,`rotation ${((rotation*180/Math.PI)%360).toFixed(2)}°`,20,51,12*ts,'#7e8fa5');text(ctx,'letters  1,845',20,69,12*ts,'#7e8fa5');text(ctx,`t ${t.toFixed(1)}s`,w-23,34,12*ts,'#8594ae',false,'right')}
 if(showCode&&!mobile){ctx.fillStyle='#0d111d';ctx.fillRect(0,panelTop,w,panelH);ctx.strokeStyle='#2d3648';ctx.beginPath();ctx.moveTo(0,panelTop);ctx.lineTo(w,panelTop);ctx.stroke();text(ctx,'christmas_tree.py',15,panelTop+24,14*ts,'#bbcae1');text(ctx,'● running · 30 fps target',w-20,panelTop+24,12*ts,'#d49a5c',false,'right');let lines=['# an animated ASCII Christmas tree made from 1,845 letters','self.render_snow(draw, t, width, height, panel_top)','self.render_tree(draw, t, cx, top, tree_height, tree_width)','self.render_gifts(image, draw, t, cx, base, tree_width, scale)','self.render_greeting(draw, t, cx, greeting_y, scale)'];lines.forEach((line,i)=>{text(ctx,String(i+1).padStart(2,'0'),17,panelTop+62+i*22*ts,12*ts,'#505b71');text(ctx,line,55,panelTop+62+i*22*ts,12*ts,['#77849d','#99c1f9','#94d2b0','#f2bc75','#e199bb'][i])})}
@@ -146,13 +149,72 @@ function drawEffects(ctx,effects,w,h,scale,now){
  }
 }
 function tinyHash(x){return Math.sin(x*12.9898)*43758.5453%6.28318}
-function giftBounds(w,h,showCode,t){const {scale,treeW,cx,base}=sceneMetrics(w,h,showCode);return [{id:'red',x:cx+treeW*.14,y:base-70*scale+(1-Math.min(1,Math.max(0,(t-9.3)/.7)))*55*scale,scale,visible:t>9.3},{id:'blue',x:cx-treeW*.49,y:base-49*scale+(1-Math.min(1,Math.max(0,(t-14.8)/.8)))*48*scale,scale:scale*.85,visible:t>14.8}].map(g=>({...g,width:15*8.3*g.scale,height:11*8.3*g.scale}))}
-export default function App(){const canvas=useRef(null),effects=useRef([]),ringTimer=useRef(null),state=useRef({start:performance.now(),pauseAt:null,offset:0,code:typeof window!=='undefined'?window.innerWidth>=700:true}),[paused,setPaused]=useState(false),[code,setCode]=useState(typeof window!=='undefined'?window.innerWidth>=700:true);
-const [ringShown,setRingShown]=useState(false);
-const replay=()=>{if(ringTimer.current)clearTimeout(ringTimer.current);setRingShown(false);effects.current=[];state.current.start=performance.now();state.current.offset=0;state.current.pauseAt=null;setPaused(false)};
-const pause=()=>{const s=state.current;if(s.pauseAt===null){s.pauseAt=performance.now();setPaused(true)}else{s.offset+=performance.now()-s.pauseAt;s.pauseAt=null;setPaused(false)}};
-const toggleCode=()=>{state.current.code=!state.current.code;setCode(state.current.code)};
-const full=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
-useEffect(()=>{const key=e=>{if(e.code==='Space'){e.preventDefault();replay()}else if(e.key.toLowerCase()==='p')pause();else if(e.key.toLowerCase()==='c')toggleCode();else if(e.key==='F11'){e.preventDefault();full()}};window.addEventListener('keydown',key);let frame,prev=0;const draw=now=>{frame=requestAnimationFrame(draw);if(now-prev<33)return;prev=now;let el=canvas.current;if(!el)return;let w=el.clientWidth,h=el.clientHeight,dpr=Math.min(devicePixelRatio||1,2),pw=Math.round(w*dpr),ph=Math.round(h*dpr);if(el.width!==pw||el.height!==ph){el.width=pw;el.height=ph}let ctx=el.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);let s=state.current,t=(((s.pauseAt??now)-s.start-s.offset)/1000);// Keep opened gifts hidden and the ring visible until manual replay.
-render(ctx,t,w,h,s.code,effects.current,now)};frame=requestAnimationFrame(draw);return()=>{cancelAnimationFrame(frame);if(ringTimer.current)clearTimeout(ringTimer.current);window.removeEventListener('keydown',key)}},[]);
-const onGiftClick=e=>{const el=canvas.current,rect=el.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,s=state.current,now=performance.now(),t=(((s.pauseAt??now)-s.start-s.offset)/1000);for(const g of giftBounds(rect.width,rect.height,s.code,t)){if(!g.visible||effects.current.some(f=>f.id===g.id))continue;if(x>=g.x-12&&x<=g.x+g.width+12&&y>=g.y-25&&y<=g.y+g.height+15){let r=rng(Math.floor(now)+g.id.length),palette=['#ffd75d','#ff648b','#78eaff','#a9ff8b','#e0b4ff','#ffffff'];if(ringTimer.current)clearTimeout(ringTimer.current);ringTimer.current=setTimeout(()=>setRingShown(true),RING_DELAY_MS);effects.current.push({id:g.id,x:g.x+g.width/2,y:g.y+g.height/2,at:now,particles:Array.from({length:95},()=>({a:r()*TAU,v:(90+r()*260)*g.scale,rot:r()*TAU,spin:(r()-.5)*12,size:(3+r()*8)*g.scale,c:palette[Math.floor(r()*palette.length)],star:r()>.75}))});break}}};return <main><canvas onPointerDown={onGiftClick} ref={canvas} aria-label="Animated ASCII Christmas tree. Tap a gift to reveal a ring"/><RingScene visible={ringShown}/><div className="buttons"><button onClick={replay}>↻ 다시 시작</button><button onClick={pause}>{paused?'▶ 재생':'Ⅱ 일시정지'}</button><button onClick={toggleCode}>{code?'코드 숨기기':'코드 보기'}</button><button onClick={full}>⛶ 전체화면</button></div></main>}
+function giftBounds(w,h,showCode,t){
+ const {scale,treeW,cx,base}=sceneMetrics(w,h,showCode);
+ return [
+  {id:'red',x:cx+treeW*.14,y:base-70*scale+(1-Math.min(1,Math.max(0,(t-14.8)/.7)))*55*scale,scale,visible:t>14.8},
+  {id:'blue',x:cx-treeW*.49,y:base-49*scale+(1-Math.min(1,Math.max(0,(t-9.3)/.8)))*48*scale,scale:scale*.85,visible:t>9.3}
+ ].map(g=>({...g,width:15*8.3*g.scale,height:11*8.3*g.scale}))
+}
+export default function App(){
+ const canvas=useRef(null),audio=useRef(null),effects=useRef([]),giftTimer=useRef(null),opening=useRef(false);
+ const state=useRef({start:performance.now(),pauseAt:null,offset:0,code:typeof window!=='undefined'?window.innerWidth>=700:true,started:false,sound:false,track:'winter',overlay:null});
+ const [started,setStarted]=useState(false),[sound,setSound]=useState(false),[paused,setPaused]=useState(false),[code,setCode]=useState(state.current.code);
+ const [ringShown,setRingShown]=useState(false),[letterShown,setLetterShown]=useState(false),[letterRead,setLetterRead]=useState(false);
+ const elapsed=now=>state.current.started?Math.max(0,((state.current.pauseAt??now)-state.current.start-state.current.offset)/1000):0;
+ const playMusic=(track=state.current.track,restart=false)=>{
+  const el=audio.current;if(!el)return;
+  const s=state.current;const changed=el.dataset.track!==track;s.track=track;
+  if(changed){el.src=track==='ring'?ringMusic:winterMusic;el.dataset.track=track}
+  if(restart&&!changed)el.currentTime=0;
+  el.volume=.38;
+  if(s.sound&&s.pauseAt===null)el.play().catch(()=>{s.sound=false;setSound(false)});
+  else el.pause();
+ };
+ const clearGift=()=>{if(giftTimer.current!==null)clearTimeout(giftTimer.current);giftTimer.current=null;opening.current=false};
+ const replay=()=>{
+  clearGift();effects.current=[];setRingShown(false);setLetterShown(false);setLetterRead(false);
+  const s=state.current;s.overlay=null;s.start=performance.now();s.offset=0;s.pauseAt=null;setPaused(false);
+  playMusic('winter',true);
+ };
+ const startExperience=withSound=>{const s=state.current;s.started=true;s.sound=withSound;setStarted(true);setSound(withSound);replay()};
+ const toggleMusic=()=>{const s=state.current;s.sound=!s.sound;setSound(s.sound);playMusic()};
+ const pause=()=>{const s=state.current;if(!s.started)return;if(s.pauseAt===null){s.pauseAt=performance.now();setPaused(true)}else{s.offset+=performance.now()-s.pauseAt;s.pauseAt=null;setPaused(false)}playMusic()};
+ const toggleCode=()=>{state.current.code=!state.current.code;setCode(state.current.code)};
+ const full=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+ const closeLetter=()=>{state.current.overlay=null;setLetterShown(false)};
+ const showLetter=()=>{state.current.overlay='letter';setRingShown(false);setLetterShown(true);setLetterRead(true)};
+ useEffect(()=>{
+  const key=e=>{const s=state.current;if(!s.started)return;if(e.key==='Escape'&&s.overlay==='letter'){closeLetter();return}if(s.overlay==='letter'||e.target?.tagName==='BUTTON')return;if(e.code==='Space'){e.preventDefault();replay()}else if(e.key.toLowerCase()==='p')pause();else if(e.key.toLowerCase()==='c')toggleCode();else if(e.key==='F11'){e.preventDefault();full()}};
+  window.addEventListener('keydown',key);let frame,prev=0;
+  const draw=now=>{frame=requestAnimationFrame(draw);if(now-prev<33)return;prev=now;const el=canvas.current;if(!el)return;const w=el.clientWidth,h=el.clientHeight,dpr=Math.min(devicePixelRatio||1,2),pw=Math.round(w*dpr),ph=Math.round(h*dpr);if(el.width!==pw||el.height!==ph){el.width=pw;el.height=ph}const ctx=el.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);render(ctx,elapsed(now),w,h,state.current.code,effects.current,now)};
+  frame=requestAnimationFrame(draw);
+  return()=>{cancelAnimationFrame(frame);clearGift();audio.current?.pause();window.removeEventListener('keydown',key)}
+ },[]);
+ const onGiftClick=e=>{
+  const s=state.current;if(!s.started||opening.current||s.overlay==='letter')return;
+  const rect=canvas.current.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,now=performance.now();
+  for(const g of giftBounds(rect.width,rect.height,s.code,elapsed(now))){
+   if(!g.visible||effects.current.some(f=>f.id===g.id))continue;
+   if(x<g.x-12||x>g.x+g.width+12||y<g.y-25||y>g.y+g.height+15)continue;
+   opening.current=true;setRingShown(false);s.overlay=null;
+   const r=rng(Math.floor(now)+g.id.length),palette=['#ffd75d','#ff648b','#78eaff','#a9ff8b','#e0b4ff','#ffffff'];
+   effects.current.push({id:g.id,x:g.x+g.width/2,y:g.y+g.height/2,at:now,particles:Array.from({length:95},()=>({a:r()*TAU,v:(90+r()*260)*g.scale,rot:r()*TAU,spin:(r()-.5)*12,size:(3+r()*8)*g.scale,c:palette[Math.floor(r()*palette.length)],star:r()>.75}))});
+   giftTimer.current=setTimeout(()=>{
+    giftTimer.current=null;opening.current=false;
+    if(g.id==='blue'){showLetter()}else{s.overlay='ring';setLetterShown(false);setRingShown(true);playMusic('ring',true)}
+   },RING_DELAY_MS);break;
+  }
+ };
+ return <main>
+   <canvas onPointerDown={onGiftClick} ref={canvas} aria-label="크리스마스 트리. 파란색 선물은 편지, 빨간색 선물은 반지입니다."/>
+   <audio ref={audio} src={winterMusic} data-track="winter" loop preload="auto"/>
+   <RingScene visible={ringShown}/>
+   {letterShown&&<LetterScene onClose={closeLetter}/>}
+   {started?<><button className="music-toggle" onClick={toggleMusic}>{sound?'♪ 음악 끄기':'♪ 음악 켜기'}</button>
+   {letterRead&&!letterShown&&<button className="letter-reopen" onClick={showLetter}>편지 다시 보기</button>}
+   <div className="buttons"><button onClick={replay}>↻ 다시 시작</button><button onClick={pause}>{paused?'▶ 재생':'Ⅱ 일시정지'}</button><button onClick={toggleCode}>{code?'코드 숨기기':'코드 보기'}</button><button onClick={full}>⛶ 전체화면</button></div></>:
+   <div className="welcome-layer"><div className="welcome-card"><p>MERRY CHRISTMAS 2026</p><button className="welcome-start" onClick={()=>startExperience(true)}>음악과 함께 시작</button><button className="welcome-silent" onClick={()=>startExperience(false)}>소리 없이 시작</button></div></div>}
+  </main>
+}
+
