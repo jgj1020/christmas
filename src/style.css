@@ -10,3 +10,24 @@
 @keyframes magic-halo{from{opacity:.64;transform:translate(-50%,-50%) scale(.86)}to{opacity:1;transform:translate(-50%,-50%) scale(1.13)}}
 @keyframes magic-zoom{from{opacity:0;transform:scale(.6) translateY(36px);filter:blur(5px) drop-shadow(0 0 0 #ffb85a00)}70%{opacity:1;transform:scale(1.06) translateY(-4px);filter:blur(0) drop-shadow(0 0 35px #f0b34877)}to{opacity:1;transform:scale(1) translateY(0);filter:drop-shadow(0 0 28px #e4a23a77)}}
 @media(prefers-reduced-motion:reduce){.ring-layer.show .ring-3d,.ring-layer.show .ring-halo{animation:none}}
+
+/* V6: phone, tablet, landscape and safe-area responsive layout */
+html,body,#root{min-height:100%;min-height:100dvh}
+main{height:100dvh;min-height:300px;position:relative}
+.buttons{bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));gap:8px}
+.buttons button{min-height:42px;touch-action:manipulation;white-space:nowrap}
+@media(max-width:700px){
+ .buttons{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .buttons button{min-width:0;min-height:44px;font:12px system-ui,sans-serif;padding:10px 6px;background:#151c2bea;backdrop-filter:blur(8px)}
+ .ring-3d{width:min(88vw,390px,47dvh);height:min(88vw,390px,47dvh)}
+ .ring-halo{width:min(95vw,490px);height:min(95vw,490px)}
+ .ring-message{margin-top:-8px;font-size:clamp(20px,6vw,32px)}
+ .ring-layer{padding-bottom:100px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .buttons{left:auto;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(2,max-content);gap:5px}
+ .buttons button{min-height:34px;padding:5px 8px;font-size:11px}
+ .ring-3d{width:min(52vh,330px);height:min(52vh,330px)}
+ .ring-message{font-size:18px;margin-top:-5px}
+ .ring-layer{padding-bottom:0}
+}
