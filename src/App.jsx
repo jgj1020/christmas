@@ -6,7 +6,20 @@ import ringMusic from './assets/ring.mp3';
 const TAU=Math.PI*2,GLYPHS='#W&%xXv^o@0*',BG='#050811';
 const GIFT_OPEN_TIME=.72, RING_DELAY_MS=1230;
 const mobileView=w=>w<700;
-function sceneMetrics(w,h,showCode){const mobile=mobileView(w),scale=mobile?Math.min(w/620,h/770):Math.min(w/1050,h/860),ts=mobile?Math.max(.65,scale):Math.max(.82,Math.min(scale,1.2)),panelH=showCode?(mobile?Math.min(125,175*ts):199*ts):0,panelTop=h-panelH,treeH=mobile?Math.min(625*scale,(panelTop-120*scale)*.79):Math.min(552*scale,(panelTop-94*ts)*.89),treeW=treeH*1.06,cx=w*.5,top=mobile?Math.max(70*scale,panelTop-treeH-145*scale):Math.max(95*scale,panelTop-treeH-88*scale),base=top+treeH;return {mobile,scale,ts,panelH,panelTop,treeH,treeW,cx,top,base}}
+function sceneMetrics(w,h,showCode){
+ const mobile=mobileView(w);
+ if(mobile){
+  // Reserve the top for music and the bottom for two controls plus letter replay.
+  const scale=Math.min(w/620,h/600),ts=Math.max(.65,scale),panelH=0,panelTop=h;
+  const topLimit=76,bottomLimit=h-126-46*scale;
+  const available=Math.max(80,bottomLimit-topLimit);
+  const treeH=Math.min(w*1.24,available),treeW=Math.min(w*.86,treeH*1.06);
+  const top=topLimit+(available-treeH)*.5,base=top+treeH,cx=w*.5;
+  return {mobile,scale,ts,panelH,panelTop,treeH,treeW,cx,top,base};
+ }
+ const scale=Math.min(w/1050,h/860),ts=Math.max(.82,Math.min(scale,1.2)),panelH=showCode?199*ts:0,panelTop=h-panelH,treeH=Math.min(552*scale,(panelTop-94*ts)*.89),treeW=treeH*1.06,cx=w*.5,top=Math.max(95*scale,panelTop-treeH-88*scale),base=top+treeH;
+ return {mobile,scale,ts,panelH,panelTop,treeH,treeW,cx,top,base};
+}
 function rng(seed){let x=seed>>>0;return()=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return x/4294967296}}
 function makeLetters(){const rand=rng(20261225),rows=56,counts=Array.from({length:rows},(_,i)=>Math.round(3+60*i/(rows-1)));let extra=counts.reduce((a,b)=>a+b,0)-1845;for(let i=0;i<extra;i++)counts[rows-1-i]--;let out=[];counts.forEach((n,row)=>{for(let i=0;i<n;i++){let u=-1+2*(i+.5)/n+(rand()-.5)*.16,v=rand(),dec=v<.034?1:v<.063?2:v<.084?3:v<.096?4:0;out.push({row,u,depth:rand()*2-1,char:GLYPHS[Math.floor(rand()*GLYPHS.length)],shade:.65+rand()*.35,phase:rand()*TAU,dec,reveal:(rand()-.5)*.11})}});return out}
 const letters=makeLetters(),snow=Array.from({length:235},()=>0);{let r=rng(2026);for(let i=0;i<snow.length;i++)snow[i]={x:r(),y:r(),speed:.12+r()*1.13,amp:.2+r()*.8,char:['.','+','*','·'][Math.floor(r()*4)]}}
@@ -97,9 +110,12 @@ drawFairyLights(ctx,t,cx,top,treeW,treeH,scale);
 drawSnowGround(ctx,cx,base,treeW,scale,t);
 star(ctx,cx,top-7,treeH/575,t);
 magicDust(ctx,t,cx,top,treeW,treeH,scale);
-if(t>14.8){const effect=effects.find(e=>e.id==='red');const age=effect?(now-effect.at)/1000:-1;if(age<GIFT_OPEN_TIME){let rev=Math.min(1,(t-14.8)/.7);gift(ctx,cx+treeW*.14,base-70*scale+(1-rev)*55*scale,[224,59,54],scale,t,age)}}
-if(t>9.3){const effect=effects.find(e=>e.id==='blue');const age=effect?(now-effect.at)/1000:-1;if(age<GIFT_OPEN_TIME){let rev=Math.min(1,(t-9.3)/.8);gift(ctx,cx-treeW*.49,base-49*scale+(1-rev)*48*scale,[62,127,246],scale*.85,t,age)}}
-if(t>=13.8){let n=Math.min(20,Math.max(0,Math.floor((t-13.8)*9))),s='MERRY CHRISTMAS 2026'.slice(0,n)+(n<20&&Math.floor(t*2)%2===0?'_':'');text(ctx,s,cx,Math.min(panelTop-32*scale,base+39*scale),(mobile?Math.min(19,22*scale):20*scale),color(255,86,71),true,'center')}
+for(const g of giftBounds(w,h,showCode,t)){
+ if(!g.visible)continue;
+ const effect=effects.find(e=>e.id===g.id),age=effect?(now-effect.at)/1000:-1;
+ if(age<GIFT_OPEN_TIME)gift(ctx,g.x,g.y,g.id==='red'?[224,59,54]:[62,127,246],g.scale,t,age);
+}
+if(t>=13.8){let n=Math.min(20,Math.max(0,Math.floor((t-13.8)*9))),s='MERRY CHRISTMAS 2026'.slice(0,n)+(n<20&&Math.floor(t*2)%2===0?'_':'');text(ctx,s,cx,Math.min(panelTop-32*scale,base+39*scale),(mobile?Math.min(18,Math.max(14,25*scale)):20*scale),color(255,86,71),true,'center')}
 text(ctx,'treeco.ai',mobile?12:20,mobile?24:30,mobile?12:15*ts,'#bcc8dc',true);if(!mobile){text(ctx,`rotation ${((rotation*180/Math.PI)%360).toFixed(2)}°`,20,51,12*ts,'#7e8fa5');text(ctx,'letters  1,845',20,69,12*ts,'#7e8fa5');text(ctx,`t ${t.toFixed(1)}s`,w-23,34,12*ts,'#8594ae',false,'right')}
 if(showCode&&!mobile){ctx.fillStyle='#0d111d';ctx.fillRect(0,panelTop,w,panelH);ctx.strokeStyle='#2d3648';ctx.beginPath();ctx.moveTo(0,panelTop);ctx.lineTo(w,panelTop);ctx.stroke();text(ctx,'christmas_tree.py',15,panelTop+24,14*ts,'#bbcae1');text(ctx,'● running · 30 fps target',w-20,panelTop+24,12*ts,'#d49a5c',false,'right');let lines=['# an animated ASCII Christmas tree made from 1,845 letters','self.render_snow(draw, t, width, height, panel_top)','self.render_tree(draw, t, cx, top, tree_height, tree_width)','self.render_gifts(image, draw, t, cx, base, tree_width, scale)','self.render_greeting(draw, t, cx, greeting_y, scale)'];lines.forEach((line,i)=>{text(ctx,String(i+1).padStart(2,'0'),17,panelTop+62+i*22*ts,12*ts,'#505b71');text(ctx,line,55,panelTop+62+i*22*ts,12*ts,['#77849d','#99c1f9','#94d2b0','#f2bc75','#e199bb'][i])})}
 drawEffects(ctx,effects,w,h,scale,now);if(!mobile)text(ctx,'SPACE replay  ·  P pause  ·  C code  ·  F11 fullscreen  ·  ESC exit',18,h-18,12*ts,'#70809a')}
@@ -150,10 +166,13 @@ function drawEffects(ctx,effects,w,h,scale,now){
 }
 function tinyHash(x){return Math.sin(x*12.9898)*43758.5453%6.28318}
 function giftBounds(w,h,showCode,t){
- const {scale,treeW,cx,base}=sceneMetrics(w,h,showCode);
+ const {mobile,scale,treeW,cx,base}=sceneMetrics(w,h,showCode);
+ const blueScale=mobile?scale:scale*.85;
+ const redX=mobile?Math.min(w-12-15*8.3*scale,cx+treeW*.14):cx+treeW*.14;
+ const blueX=mobile?Math.max(12,cx-treeW*.49):cx-treeW*.49;
  return [
-  {id:'red',x:cx+treeW*.14,y:base-70*scale+(1-Math.min(1,Math.max(0,(t-14.8)/.7)))*55*scale,scale,visible:t>14.8},
-  {id:'blue',x:cx-treeW*.49,y:base-49*scale+(1-Math.min(1,Math.max(0,(t-9.3)/.8)))*48*scale,scale:scale*.85,visible:t>9.3}
+  {id:'red',x:redX,y:base-70*scale+(1-Math.min(1,Math.max(0,(t-14.8)/.7)))*55*scale,scale,visible:t>14.8},
+  {id:'blue',x:blueX,y:base-49*scale+(1-Math.min(1,Math.max(0,(t-9.3)/.8)))*48*scale,scale:blueScale,visible:t>9.3}
  ].map(g=>({...g,width:15*8.3*g.scale,height:11*8.3*g.scale}))
 }
 export default function App(){
@@ -213,7 +232,7 @@ export default function App(){
    {letterShown&&<LetterScene onClose={closeLetter}/>}
    {started?<><button className="music-toggle" onClick={toggleMusic}>{sound?'♪ 음악 끄기':'♪ 음악 켜기'}</button>
    {letterRead&&!letterShown&&<button className="letter-reopen" onClick={showLetter}>편지 다시 보기</button>}
-   <div className="buttons"><button onClick={replay}>↻ 다시 시작</button><button onClick={pause}>{paused?'▶ 재생':'Ⅱ 일시정지'}</button><button onClick={toggleCode}>{code?'코드 숨기기':'코드 보기'}</button><button onClick={full}>⛶ 전체화면</button></div></>:
+   <div className="buttons"><button onClick={replay}>↻ 다시 시작</button><button onClick={pause}>{paused?'▶ 재생':'Ⅱ 일시정지'}</button><button className="code-button" onClick={toggleCode}>{code?'코드 숨기기':'코드 보기'}</button><button className="fullscreen-button" onClick={full}>⛶ 전체화면</button></div></>:
    <div className="welcome-layer"><div className="welcome-card"><p>MERRY CHRISTMAS 2026</p><button className="welcome-start" onClick={()=>startExperience(true)}>음악과 함께 시작</button><button className="welcome-silent" onClick={()=>startExperience(false)}>소리 없이 시작</button></div></div>}
   </main>
 }

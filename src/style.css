@@ -55,3 +55,28 @@ main{height:100dvh;min-height:300px;position:relative}
 @media(max-width:700px){.music-toggle{top:max(10px,env(safe-area-inset-top));min-height:32px;padding:7px 10px}.letter-reopen{left:max(10px,env(safe-area-inset-left));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 106px)}.letter-head{padding-top:17px;padding-bottom:11px}.letter-footer{padding-bottom:13px}.letter-body{line-height:1.8}}
 @media(prefers-reduced-motion:reduce){.letter-paper{animation:none}}
 
+
+/* Mobile-first final: keep the gifts clear of controls and the letter comfortable to read. */
+@media(max-width:699px){
+ main{height:100dvh;min-height:0}
+ .buttons{grid-template-columns:repeat(2,minmax(0,1fr));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));gap:9px}
+ .buttons button{min-height:46px;font-size:13px;border-radius:10px}
+ .buttons .code-button,.buttons .fullscreen-button{display:none}
+ .music-toggle{top:max(9px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));min-height:40px;font-size:12px}
+ .letter-reopen{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px);min-height:44px;left:max(14px,env(safe-area-inset-left));border-radius:10px}
+ .welcome-layer,.letter-layer{padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ .welcome-card{width:100%;padding:24px 4px}
+ .welcome-start,.welcome-silent{min-height:46px}
+ .letter-paper{width:100%;max-height:calc(100dvh - max(14px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)))}
+ .letter-head{margin:0 18px;padding:16px 0 11px}
+ .letter-body{min-height:0;flex:1 1 auto;padding:8px 18px 12px;font-size:16px;line-height:1.85;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .letter-footer{padding:10px 16px 13px}
+ .letter-footer button{min-height:44px;width:100%;max-width:260px}
+ .ring-layer{padding-bottom:72px}
+ .ring-3d{width:min(90vw,390px,50dvh);height:min(90vw,390px,50dvh)}
+ .ring-message{font-size:clamp(22px,6vw,32px)}
+}
+@media(max-width:360px){
+ .letter-body{font-size:15px;padding-left:15px;padding-right:15px}
+ .letter-head{padding:12px 0 8px}
+}
